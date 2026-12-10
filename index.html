@@ -1013,9 +1013,9 @@ html.ps-gate-on .ps-gate{display:flex}
                                 <div class="ps-extra">
                                     <div class="ps-extra-head">
                                         <label class="ps-extra-lbl" for="portalExtraEditSelect"><i class="fa-solid fa-wand-magic-sparkles"></i> Extra edit foto</label>
-                                        <span class="ps-chip">+Rp5.000 / Foto</span>
+                                        <span class="ps-chip">+Rp100.000 / 10 Foto</span>
                                     </div>
-                                    <input type="text" id="portalExtraEditSelect" class="ps-input" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Isi jumlah foto tambahan, contoh: 7" oninput="calculateExtraEditCost()" onchange="psCheckExtraLimit()">
+                                    <input type="text" id="portalExtraEditSelect" class="ps-input" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Jumlah foto tambahan, kelipatan 10 (contoh: 10)" oninput="calculateExtraEditCost()" onchange="psCheckExtraLimit()">
                                     <p id="psExtraCost" aria-live="polite" style="margin:8px 4px 0;font-size:12px;font-weight:700;color:#535353">Biaya tambahan: Rp0</p>
                                 </div>
                                 <details class="ps-det">
@@ -1542,7 +1542,10 @@ let currentView = 'clientportal';   // halaman mandiri: hanya ada tampilan porta
             else { syncPortalCards(); syncPortalSideUI(); }
         }
 
-        const PS_EXTRA_PRICE = 5000;
+        const PS_EXTRA_BLOCK = 10;            // extra edit dijual per 10 foto
+        const PS_EXTRA_BLOCK_PRICE = 100000;  // Rp100.000 per 10 foto
+        const psExtraBlocks = n => Math.ceil((n || 0) / PS_EXTRA_BLOCK);
+        const psExtraCost = n => psExtraBlocks(n) * PS_EXTRA_BLOCK_PRICE;
         const psRupiah = n => 'Rp' + n.toLocaleString('id-ID');
         function calculateExtraEditCost() {
             const el = document.getElementById('portalExtraEditSelect');
@@ -1551,10 +1554,12 @@ let currentView = 'clientportal';   // halaman mandiri: hanya ada tampilan porta
             if (el.value !== clean) el.value = clean;
             const n = parseInt(clean, 10) || 0;
             const out = document.getElementById('psExtraCost');
-            if (out) out.innerText = n ? `Biaya tambahan: ${n} foto × ${psRupiah(PS_EXTRA_PRICE)} = ${psRupiah(n * PS_EXTRA_PRICE)}` : 'Biaya tambahan: Rp0';
+            if (out) out.innerText = n ? `Biaya tambahan: ${psExtraBlocks(n) * PS_EXTRA_BLOCK} foto (${psExtraBlocks(n)} paket × ${psRupiah(PS_EXTRA_BLOCK_PRICE)}) = ${psRupiah(psExtraCost(n))}` : 'Biaya tambahan: Rp0 (per 10 foto Rp100.000)';
             syncPortalSideUI();
         }
         function psCheckExtraLimit() {
+            { const el = document.getElementById('portalExtraEditSelect'), n = parseInt(el.value, 10) || 0;   // bulatkan ke atas kelipatan 10
+              if (n > 0 && n % PS_EXTRA_BLOCK) { el.value = String(psExtraBlocks(n) * PS_EXTRA_BLOCK); calculateExtraEditCost(); } }
             const allowed = portalMaxPhotoCount + (parseInt(document.getElementById('portalExtraEditSelect').value, 10) || 0);
             if (driveSelectedIds.size > allowed) psToast(`Maksimal edit ${allowed} foto. Kakak sudah memilih ${driveSelectedIds.size} foto, kurangi ${driveSelectedIds.size - allowed} foto lagi sebelum mengirim.`, 'warn');
         }
@@ -1760,7 +1765,7 @@ let currentView = 'clientportal';   // halaman mandiri: hanya ada tampilan porta
                 `Jumlah Edit Maksimal: ${info.pkgMax || '-'} foto`,
                 `Jumlah Foto Pilihan: ${info.n} foto`
             ];
-            if (info.extra > 0) lines.push(`Extra Edit: +${info.extra} foto (${psRupiah(info.extra * PS_EXTRA_PRICE)})`);
+            if (info.extra > 0) lines.push(`Extra Edit: +${info.extra} foto (${psRupiah(psExtraCost(info.extra))})`);
             lines.push('', 'Daftar foto:', psFileListNumbered(info.files), '', 'Terima kasih!');
             return `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(lines.join('\n'))}`;
         }
